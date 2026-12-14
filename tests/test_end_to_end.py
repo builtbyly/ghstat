@@ -526,7 +526,7 @@ def test_help_topics_show_what_you_type_in_cyan(workspace: Workspace, monkeypatc
     assert "36m" not in workspace.invoke("help", "stats")
 
 
-@pytest.mark.parametrize("command", ["cycle-time", "size", "throughput", "reviewers", "prs", "forecast"])
+@pytest.mark.parametrize("command", ["cycle-time", "size", "throughput", "reviewers", "prs", "tickets", "forecast"])
 def test_command_help_works_in_both_orders_and_shows_examples(workspace: Workspace, command: str) -> None:
     trailing = workspace.invoke(command, "help")
     assert trailing == workspace.invoke(command, "--help")
@@ -607,3 +607,166 @@ def test_forecast_text_fits_60_columns(synced: Workspace, monkeypatch: pytest.Mo
     monkeypatch.setenv("COLUMNS", "60")
     output = synced.invoke("forecast", "2", "6", *SINCE, "--start", "2027-01-04", "--by", "2027-01-20")
     assert all(len(line.rstrip()) <= 60 for line in output.splitlines())
+
+
+TICKETS = """
+[tickets]
+pattern = '[A-Z][A-Z0-9]+-[0-9]+'
+"""
+
+
+@pytest.fixture
+def with_tickets(synced: Workspace) -> Workspace:
+    """Keys in the fixtures: ABC-1 in the title of #1 and #11 and in the branch of #3; ABC-2 first of two in the
+    title of #2 and in the branch of #9; ABC-3 in the branch of #7, which is open; none in #8, #10 and #13."""
+    synced.config.write_text(synced.config.read_text() + TICKETS)
+    return synced
+
+
+def test_tickets_counts_merged_pull_requests_per_ticket(with_tickets: Workspace) -> None:
+    # Merged since 2026-11-30: ABC-1 has #1, #3 and #11, ABC-2 has #2, and #10 names no ticket.
+    assert as_json(with_tickets, "tickets", *SINCE) == [
+        {"tickets": 2, "prs": 4, "mean": 2.0, "p50": 2.0, "p85": 2.7, "p95": 2.9, "no_ticket": 1, "no_ticket_pct": 20.0}
+    ]
+
+
+def test_tickets_counts_the_pull_requests_merged_in_the_period(with_tickets: Workspace) -> None:
+    # The whole synced year adds #9 to ABC-2: 3 and 2 pull requests, and 1 of 6 names no ticket.
+    row = as_json(with_tickets, "tickets")[0]
+    assert (row["tickets"], row["prs"], row["mean"], row["no_ticket"], row["no_ticket_pct"]) == (2, 5, 2.5, 1, 16.7)
+    until = as_json(with_tickets, "tickets", *SINCE, "--until", "2026-12-09")[0]
+    assert (until["tickets"], until["prs"], until["no_ticket"]) == (2, 2, 0)
+
+
+def test_tickets_leads_with_the_answer(with_tickets: Workspace) -> None:
+    lines = with_tickets.invoke("tickets", *SINCE).splitlines()
+    assert lines[0] == "PRs per ticket (merged PRs, since 2026-11-30)"
+    assert lines[1] == "Per ticket: 2.0 PRs on average, 2.7 to be safe (p85)"
+    assert lines[2] == "No ticket: 1 of 5 merged PRs (20.0%)"
+    row = next(line for line in lines if line.split()[:1] == ["2"])
+    assert row.split() == ["2", "4", "2.0", "2.0", "2.7", "2.9", "1", "20.0"]
+
+
+def test_tickets_says_when_the_number_rests_on_few_tickets(with_tickets: Workspace) -> None:
+    assert "only 2 tickets: a rough number" in with_tickets.invoke("tickets", *SINCE)
+
+
+def test_tickets_prints_the_same_rows_in_every_format(with_tickets: Workspace) -> None:
+    json_rows = as_json(with_tickets, "tickets", *SINCE)
+    csv_rows = as_csv(with_tickets, "tickets", *SINCE)
+    assert [list(row) for row in csv_rows] == [list(row) for row in json_rows]
+    assert csv_rows == [{key: str(value) for key, value in row.items()} for row in json_rows]
+    result = with_tickets.runner.invoke(cli.app, ["tickets", *SINCE, "--format", "csv"])
+    assert result.stdout.startswith("tickets,prs,mean,p50,p85,p95,no_ticket,no_ticket_pct")
+    assert "Per ticket: 2.0 PRs on average" in result.stderr
+
+
+def test_tickets_without_a_ticket_in_the_period_says_so(with_tickets: Workspace) -> None:
+    with_tickets.config.write_text(with_tickets.config.read_text().replace("[A-Z][A-Z0-9]+-[0-9]+", "XYZ-[0-9]+"))
+    assert as_json(with_tickets, "tickets", *SINCE) == [
+        {"tickets": 0, "prs": 0, "mean": None, "p50": None, "p85": None, "p95": None, "no_ticket": 5,
+         "no_ticket_pct": 100.0}
+    ]
+    lines = with_tickets.invoke("tickets", *SINCE).splitlines()
+    assert lines[1] == "No ticket: 5 of 5 merged PRs (100.0%)"
+    assert "Per ticket" not in "\n".join(lines)
+
+
+def test_tickets_needs_a_tickets_table_in_the_config(synced: Workspace) -> None:
+    message = synced.fail("tickets")
+    assert "ghstat tickets needs a [tickets] table in the config" in message
+    assert "pattern = '[A-Z][A-Z0-9]+-[0-9]+'" in message
+
+
+@pytest.mark.parametrize("columns", ["80", "60"])
+def test_tickets_fits_a_narrow_terminal_without_cutting_numbers(
+    with_tickets: Workspace, monkeypatch: pytest.MonkeyPatch, columns: str
+) -> None:
+    monkeypatch.setenv("COLUMNS", columns)
+    output = with_tickets.invoke("tickets", *SINCE)
+    assert max(len(line) for line in output.splitlines()) <= int(columns)
+    assert "…" not in output
+    assert "How to use: ghstat tickets help" in output
+    assert "Forecast with it: ghstat help forecast" in output
+    assert ("1 more column in a wider terminal" in output) == (columns == "60")
+
+
+def test_prs_shows_the_ticket_of_each_pull_request(with_tickets: Workspace) -> None:
+    rows = as_json(with_tickets, "prs", *SINCE)
+    assert {row["number"]: row["ticket"] for row in rows} == {
+        1: "ABC-1", 2: "ABC-2", 3: "ABC-1", 7: "ABC-3", 8: None, 10: None, 11: "ABC-1"
+    }
+    assert list(rows[0])[:3] == ["repo", "number", "ticket"]
+    header = with_tickets.invoke("prs", *SINCE).splitlines()[2]
+    assert header.split()[:3] == ["repo", "#", "ticket"]
+
+
+def test_prs_drops_the_ticket_column_first_in_a_narrow_terminal(
+    with_tickets: Workspace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("COLUMNS", "200")
+    assert "ticket" in with_tickets.invoke("prs", *SINCE).splitlines()[2].split()
+    monkeypatch.setenv("COLUMNS", "130")
+    narrow = with_tickets.invoke("prs", *SINCE)
+    assert "ticket" not in narrow.splitlines()[2].split()
+    assert "1 more column in a wider terminal" in narrow
+
+
+def test_prs_has_no_ticket_column_without_a_tickets_table(synced: Workspace) -> None:
+    assert "ticket" not in as_json(synced, "prs", *SINCE)[0]
+    assert "ticket" not in synced.invoke("prs", *SINCE).splitlines()[2].split()
+
+
+def test_group_by_ticket_gives_one_block_per_ticket(with_tickets: Workspace) -> None:
+    rows = as_json(with_tickets, "cycle-time", *SINCE, "--group-by", "ticket")
+    totals = {row["ticket"]: row["n"] for row in rows if row["metric"] == "total"}
+    assert totals == {"ABC-1": 3, "ABC-2": 1, "none": 1}
+    assert list(dict.fromkeys(row["ticket"] for row in rows)) == ["ABC-1", "ABC-2", "ABC-3", "none"]
+    table = with_tickets.invoke("cycle-time", *SINCE, "--group-by", "ticket")
+    assert re.search(r"^none +PRs that name no ticket$", table, re.M)
+
+
+def test_group_by_ticket_needs_a_tickets_table_in_the_config(synced: Workspace) -> None:
+    assert "--group-by ticket needs a [tickets] table" in synced.fail("cycle-time", "--group-by", "ticket")
+
+
+def test_config_shows_the_ticket_pattern(with_tickets: Workspace, synced: Workspace) -> None:
+    rows = {row["key"]: row["value"] for row in as_json(with_tickets, "config")}
+    assert rows["tickets.pattern"] == "[A-Z][A-Z0-9]+-[0-9]+"
+
+
+def test_config_says_when_tickets_are_off(synced: Workspace) -> None:
+    rows = {row["key"]: row["value"] for row in as_json(synced, "config")}
+    assert rows["tickets.pattern"] == "not set: ticket columns are off"
+
+
+def test_pull_requests_synced_before_branch_names_get_a_warning_that_names_the_fix(with_tickets: Workspace) -> None:
+    import duckdb
+
+    with duckdb.connect(str(with_tickets.database)) as connection:
+        connection.execute("UPDATE pull_requests SET head_ref = NULL WHERE number IN (3, 11)")
+    result = with_tickets.runner.invoke(cli.app, ["tickets", *SINCE, "--json"])
+    assert result.exit_code == 0
+    assert "warning: 2 pull requests were synced before ghstat stored branch names" in result.stderr
+    assert "run `ghstat sync --since 2026-11-30`" in result.stderr
+    # #3 names ABC-1 only in its branch, so it now counts as naming no ticket; #11 names it in the title.
+    assert json.loads(result.stdout)[0]["no_ticket"] == 2
+    quiet = with_tickets.runner.invoke(cli.app, ["throughput", *SINCE])
+    assert "warning" not in quiet.stderr
+
+
+def test_help_forecast_points_to_the_tickets_command(workspace: Workspace) -> None:
+    assert "ghstat tickets" in workspace.invoke("help", "forecast")
+
+
+def test_tickets_pointer_shows_the_command_in_cyan(with_tickets: Workspace, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FORCE_COLOR", "1")
+    assert "\x1b[1;36mghstat tickets help\x1b[0m" in with_tickets.invoke("tickets", *SINCE)
+
+
+def test_prs_legend_says_a_dash_is_also_no_ticket(with_tickets: Workspace) -> None:
+    assert re.search(r"^- +not reached yet, left out, or no ticket$", with_tickets.invoke("prs", *SINCE), re.M)
+
+
+def test_prs_legend_does_not_mention_tickets_without_a_tickets_table(synced: Workspace) -> None:
+    assert re.search(r"^- +not reached yet, or left out$", synced.invoke("prs", *SINCE), re.M)

@@ -15,7 +15,9 @@ ghstat --help
 
 `ghstat` reads `~/.config/ghstat/config.toml`. Copy the example in [docs/design.md](docs/design.md#example) and edit the repositories, logins and working hours. Without the file, `ghstat` uses UTC working hours from 09:00 to 18:00, Monday to Friday, and no scopes, so pass `--repo owner/name`.
 
-`ghstat config` prints the resolved scopes, team members, phases and working hours. Two global options override the default paths: `--config PATH` (or `GHSTAT_CONFIG`) and `--db PATH` (or `GHSTAT_DB`, default `~/.local/share/ghstat/ghstat.duckdb`).
+To count pull requests per ticket, add a `[tickets]` table with a `pattern`, a regular expression for a ticket key such as `ABC-123`; without it, `ghstat tickets`, `--group-by ticket` and the `ticket` column of `ghstat prs` are off.
+
+`ghstat config` prints the resolved scopes, team members, phases, working hours and ticket pattern. Two global options override the default paths: `--config PATH` (or `GHSTAT_CONFIG`) and `--db PATH` (or `GHSTAT_DB`, default `~/.local/share/ghstat/ghstat.duckdb`).
 
 ## Use
 
@@ -31,6 +33,8 @@ ghstat forecast 46 62 --start 2027-01-11 --by 2027-03-12   # chance the next 46 
 ghstat reviewers --anonymize
 ghstat size
 ghstat prs --slowest pickup --top 10
+ghstat tickets                    # merged PRs per ticket: turns a list of tickets into a PR count to forecast
+ghstat cycle-time --group-by ticket
 ```
 
 Every analysis command accepts `--scope NAME` or `--repo owner/name`, `--since VALUE` (default: as far back as synced), `--until VALUE` (default: today), `--area NAME` and `--format table|json|csv` (or `--json`). Commands that measure durations also take `--calendar` and `--include-stacked`, and commands that show names take `--anonymize`. Run `ghstat help COMMAND` for details. Durations are in working hours unless `--calendar` is given.
@@ -48,6 +52,9 @@ To verify an installation, run `ghstat sync --repo owner/name --since 2w` on a r
 - Bot reviews and the author's own reviews do not count as reviews.
 - A pull request is stacked when any base branch it had, including the one before a retarget, is not the default branch.
 - Ad hoc and named phases run from the first `from` event to the next `to` event, without the draft adjustment of the preset phases.
+- The ticket of a pull request is the first match of `[tickets] pattern` in its title, or else in its branch name. Keys are compared in upper case.
+- `tickets` counts the pull requests that merged in the window, per ticket. A ticket that began before the window or is still in progress counts only those, so the ratio leans low. Pull requests that name no ticket are left out of the ratio and reported as a share.
+- A pull request synced before ghstat stored branch names has only its title searched. With a `[tickets]` table, `ghstat sync --since DATE` fetches the missing branch names.
 - `size.ignore_globs` match the whole path from the repository root, and `**/` matches any number of directories.
 
 ## Develop

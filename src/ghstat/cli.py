@@ -1,5 +1,6 @@
 import shutil
 import time as time_module
+from collections import Counter
 from collections.abc import Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import closing, contextmanager
@@ -31,6 +32,7 @@ from ghstat.anonymize import Anonymizer
 from ghstat.config import (
     DEFAULT_CONFIG_PATH,
     SIZE_BUCKETS,
+    TICKET_PATTERN_EXAMPLE,
     WEEKDAYS,
     Config,
     ConfigError,
@@ -42,10 +44,19 @@ from ghstat.config import (
 )
 from ghstat.normalize import PullRequestRecord, normalize
 from ghstat.size import areas_touched
-from ghstat.output import OutputFormat, render
+from ghstat.output import SMALL_N, OutputFormat, render
 from ghstat.since import SinceError, parse_since
-from ghstat.stats import OpenSpan, ReviewEntry, reviewer_summary, stat_columns, summarize, weekly_throughput
+from ghstat.stats import (
+    OpenSpan,
+    ReviewEntry,
+    distribution,
+    reviewer_summary,
+    stat_columns,
+    summarize,
+    weekly_throughput,
+)
 from ghstat.style import error, warn
+from ghstat.tickets import NO_TICKET, ticket_order
 from ghstat.topics import TOPICS, styled
 
 # Boxed, colored help reads well in a wide terminal; in a narrow one its equal-width columns squeeze the
@@ -103,6 +114,7 @@ class GroupBy(StrEnum):
     SIZE = "size"
     AUTHOR = "author"
     AREA = "area"
+    TICKET = "ticket"
 
 
 ScopeOption = Annotated[
@@ -202,6 +214,26 @@ class Run:
                     f"area {name!r} ({globs}) matches no changed file in the synced pull requests; "
                     "globs are case-sensitive"
                 )
+
+    def need_tickets(self, what: str) -> None:
+        if self.config.ticket_pattern is None:
+            raise ConfigError(
+                f"{what} needs a [tickets] table in the config that says what a ticket key looks like, "
+                f"such as pattern = '{TICKET_PATTERN_EXAMPLE}'"
+            )
+
+    def warn_missing_branches(self) -> None:
+        """Warn about pull requests of the period stored without a branch name: a key only there is not found."""
+        missing = sum(
+            item.record.pr.head_ref is None and item.last_activity >= self.since and item.record.pr.created_at < self.end
+            for item in self.metrics
+        )
+        if missing:
+            subject = "pull request was" if missing == 1 else "pull requests were"
+            warn(
+                f"{missing} {subject} synced before ghstat stored branch names, so only the title is searched for "
+                f"a ticket; run `ghstat sync --since {self.since_date}` to fetch the branch names"
+            )
 
     @property
     def window(self) -> str:
@@ -313,7 +345,9 @@ def sync(
                 clock = time_module.monotonic()
                 cutoff = explicit or db.last_synced(connection, name) or first_sync
                 branch = github.default_branch(client, name)
-                fetched, listed = _sync_repo(client, connection, name, branch, cutoff)
+                fetched, listed = _sync_repo(
+                    client, connection, name, branch, cutoff, need_branch=config.ticket_pattern is not None
+                )
                 db.mark_synced(connection, name, branch, started, cutoff)
                 took = time_module.monotonic() - clock
                 typer.echo(_sync_summary(name, listed, fetched, cutoff.astimezone(zone), took))
@@ -382,9 +416,10 @@ class TimeLeftColumn(ProgressColumn):
 
 
 def _sync_repo(
-    client: github.GraphQLClient, connection: Any, repo: str, branch: str, cutoff: datetime
+    client: github.GraphQLClient, connection: Any, repo: str, branch: str, cutoff: datetime, need_branch: bool = False
 ) -> tuple[int, int]:
-    stored = db.stored_updates(connection, repo)
+    # Ticket keys are read from branch names, so pull requests stored without one are fetched again.
+    stored = db.stored_updates(connection, repo, with_branch_only=need_branch)
     with Progress(
         SpinnerColumn(),
         TextColumn("{task.description}"),
@@ -432,8 +467,8 @@ def cycle_time(
         Optional[GroupBy],
         typer.Option(
             "--group-by",
-            metavar="week|repo|size|author|area",
-            help="One block of rows per week, repo, size, author or area.",
+            metavar="week|repo|size|author|area|ticket",
+            help="One block of rows per week, repo, size, author, area or ticket.",
         ),
     ] = None,
     from_event: FromOption = None,
@@ -846,11 +881,15 @@ def prs(
             ]
             chosen.sort(key=lambda item: _value(item, slowest), reverse=True)
         rows = [_pr_row(item) for item in chosen[:top]]
-        columns = ["repo", "number", "author", "state", "stacked", "size", "lines", *names, "title", "url"]
+        ticket = ["ticket"] if run.config.ticket_pattern else []
+        if ticket:
+            run.warn_missing_branches()
+        columns = ["repo", "number", *ticket, "author", "state", "stacked", "size", "lines", *names, "title", "url"]
         several_authors = len(run.scope.members) != 1 or run.scope.github_team is not None
         table_columns = [
             *(["repo"] if len(run.scope.repos) > 1 else []),
             "number",
+            *ticket,
             *(["author"] if several_authors else []),
             "size",
             *(["stacked"] if any(row["stacked"] for row in rows) else []),
@@ -858,7 +897,9 @@ def prs(
             "title",
         ]
         extra = [name for name in run.options.phase_names if name not in PRESET_ORDER]
-        optional = [name for name in [*extra, "total", "stacked", REVIEW_ROUNDS, "size", "repo"] if name != slowest]
+        optional = [
+            name for name in ["ticket", *extra, "total", "stacked", REVIEW_ROUNDS, "size", "repo"] if name != slowest
+        ]
         run.emit(
             rows,
             columns,
@@ -868,10 +909,96 @@ def prs(
             flex="title",
             optional=optional,
             legend=_legend(
-                [("-", "not reached yet, or left out"), ("stacked", "based on another PR: skips pickup and review")],
+                [
+                    ("-", "not reached yet, left out, or no ticket" if ticket else "not reached yet, or left out"),
+                    ("stacked", "based on another PR: skips pickup and review"),
+                ],
                 "prs",
                 TERMS,
             ),
+        )
+
+
+@app.command(short_help="PRs per ticket, to forecast in PRs.")
+def tickets(
+    ctx: typer.Context,
+    scope: ScopeOption = None,
+    repo: RepoOption = None,
+    since: SinceOption = None,
+    until: UntilOption = None,
+    area: AreaOption = None,
+    fmt: FormatOption = OutputFormat.TABLE,
+    as_json: JsonOption = False,
+) -> None:
+    """How many merged pull requests a ticket takes: turns a number of tickets into a number of PRs.
+
+    \b
+    The ticket of a pull request is the first key in its
+    title, or else in its branch name. The tickets table in
+    the config says what a key looks like, such as ABC-123.
+
+    \b
+    Examples
+      ghstat tickets
+      ghstat tickets --scope team --since 3m
+      ghstat tickets --area gateway
+
+    \b
+    Then 46 tickets at 3.1 PRs each are 143 PRs to merge:
+      ghstat forecast 143
+
+    \b
+    More: ghstat help forecast.
+    """
+    with _user_errors():
+        fmt = _output_format(fmt, as_json)
+        run = _prepare(ctx, scope, repo, since, until, area, False, False, False, None)
+        run.need_tickets("ghstat tickets")
+        run.warn_missing_branches()
+        merged = [
+            item for item in run.metrics if item.record.pr.merged_at and run.since <= item.record.pr.merged_at < run.end
+        ]
+        per_ticket = Counter(item.ticket for item in merged if item.ticket)
+        named = sum(per_ticket.values())
+        unnamed = len(merged) - named
+        share = round(100 * unnamed / len(merged), 1) if merged else None
+        levels = run.config.percentiles
+        found = distribution(list(per_ticket.values()), sorted({*levels, COMMIT_LEVEL}))
+        row = {
+            "tickets": found["n"],
+            "prs": named,
+            "mean": found["mean"],
+            **{f"p{level}": found[f"p{level}"] for level in levels},
+            "no_ticket": unnamed,
+            "no_ticket_pct": share,
+        }
+        answer = []
+        if per_ticket:
+            # The mean, not p50: a count for many tickets is their sum, and the few large tickets carry it.
+            answer.append(
+                f"Per ticket: {found['mean']:.1f} PRs on average, "
+                f"{found[f'p{COMMIT_LEVEL}']:.1f} to be safe (p{COMMIT_LEVEL})"
+            )
+        if merged:
+            answer.append(f"No ticket: {unnamed} of {len(merged)} merged PRs ({share:.1f}%)")
+        caveats = []
+        if 0 < len(per_ticket) < SMALL_N:
+            caveats.append(f"only {len(per_ticket)} ticket{'s' if len(per_ticket) > 1 else ''}: a rough number")
+        terms = [
+            ("tickets", "keys in the title or branch of merged PRs"),
+            ("prs", "merged PRs that name a ticket"),
+            ("pXX", "XX% of tickets took at most this many PRs"),
+            ("no ticket%", "share of merged PRs that name no ticket"),
+        ]
+        legend = _legend(terms, "tickets", "Forecast with it: ghstat help forecast")
+        run.emit(
+            [row],
+            list(row),
+            fmt,
+            f"PRs per ticket (merged PRs, {run.window})",
+            optional=["no_ticket", "prs"],
+            legend="\n".join([*caveats, *([""] if caveats else []), legend]),
+            answer=answer,
         )
 
 
@@ -942,6 +1069,7 @@ def _config_rows(
         "size.ignore_globs": ", ".join(config.size.ignore_globs),
         "size.thresholds": ", ".join(f"{bucket} < {limit}" for bucket, limit in config.size.thresholds),
         "stats.percentiles": ", ".join(f"p{p}" for p in config.percentiles),
+        "tickets.pattern": config.ticket_pattern.pattern if config.ticket_pattern else "not set: ticket columns are off",
     }
     rows.update({f"areas.{name}": ", ".join(globs) for name, globs in config.areas.items()})
     rows.update({f"phases.{name}": text for name, text in PRESET_DESCRIPTIONS.items()})
@@ -1000,6 +1128,7 @@ def _prepare(
         size=config.size,
         extra_phases=(*config.phases, *([adhoc] if adhoc else [])),
         areas=config.areas,
+        ticket_pattern=config.ticket_pattern,
     )
     metrics = [
         measure_pr(record, options) for record in select_records(records, scope, team or (), config.exclude_logins)
@@ -1070,7 +1199,15 @@ def _emit_durations(
     )
     if group_by == GroupBy.AREA.value and not run.config.areas:
         raise ConfigError("--group-by area needs an [areas] table in the config")
+    terms = STATS_TERMS
+    if group_by == GroupBy.TICKET.value:
+        run.need_tickets("--group-by ticket")
+        run.warn_missing_branches()
+        terms = [*STATS_TERMS, (NO_TICKET, "PRs that name no ticket")]
     rows = summarize(samples, group_by, names, run.config.percentiles)
+    if group_by == GroupBy.TICKET.value:
+        # The sort is stable, so each ticket keeps its metrics in order; ABC-2 comes before ABC-10.
+        rows.sort(key=lambda row: (row["ticket"] == NO_TICKET, ticket_order(row["ticket"])))
     for row in rows:
         row["unit"] = "count" if row["metric"] == REVIEW_ROUNDS else "hours"
     stats = stat_columns(run.config.percentiles)
@@ -1082,7 +1219,7 @@ def _emit_durations(
         fmt,
         f"{title} ({clock} hours, {run.window})",
         optional=["unit", "mean"],
-        legend=_legend(STATS_TERMS, command, TERMS),
+        legend=_legend(terms, command, TERMS),
     )
 
 
@@ -1112,6 +1249,7 @@ def _pr_row(item: PrMetrics) -> dict[str, Any]:
         "number": pr.number,
         "author": pr.author,
         "state": pr.state.lower(),
+        "ticket": item.ticket,
         "stacked": pr.stacked,
         "size": item.size,
         "lines": item.lines,

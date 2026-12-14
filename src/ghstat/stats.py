@@ -15,6 +15,7 @@ GROUP_KEYS = {
     "author": ("author", "author"),
     "reviewer": ("reviewer", "reviewer"),
     "area": ("area", "area"),
+    "ticket": ("ticket", "ticket"),
 }
 
 
@@ -39,6 +40,7 @@ class Sample:
     size_rank: int
     reviewer: str | None
     area: str = ""
+    ticket: str = ""
 
 
 @dataclass(frozen=True)
@@ -71,6 +73,13 @@ def summarize(
             f"GROUP BY {key}, metric, metric_rank ORDER BY {order}, metric_rank"
         )
         return _rows(connection, sql)
+
+
+def distribution(values: Sequence[float], percentiles: Sequence[int]) -> dict[str, Any]:
+    """n, mean and percentiles of plain numbers, such as the pull requests of each ticket."""
+    with _database() as connection:
+        sql = f"SELECT {_stats_sql(percentiles)} FROM (SELECT unnest($values::DOUBLE[]) AS value)"
+        return _rows(connection, sql, {"values": list(values)})[0]
 
 
 def reviewer_summary(

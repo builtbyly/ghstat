@@ -104,3 +104,7 @@ def test_deleted_author_becomes_ghost() -> None:
     node = raw_pr("acme_api", 7)
     node["author"] = None
     assert normalize(node, "acme/api", "main").pr.author == "ghost"
+
+
+def test_branch_name_is_kept() -> None:
+    assert normalize(raw_pr("acme_api", 3), "acme/api", "main").pr.head_ref == "carol/ABC-1-wire-handlers"

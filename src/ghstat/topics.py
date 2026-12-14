@@ -165,6 +165,23 @@ days, you leave earlier.
 the coin flip. The 85% row is the date to commit to: in
 85 of 100 futures the work is done by then.
 
+[bold]From tickets to PRs[/bold]
+
+The forecast counts pull requests. For work listed as
+tickets, measure how many PRs a ticket took:
+
+  ghstat tickets
+      Per ticket: 3.1 PRs on average, 5.0 to be safe (p85)
+
+46 tickets × 3.1 is about 143 PRs to merge:
+
+  ghstat forecast 143
+
+Use the average for a long list. Use p85 for a short list
+or a safer count. The ticket of a PR is the first key in
+its title, or else in its branch name; \\[tickets] pattern
+in the config says what a key looks like, such as ABC-123.
+
 [bold]Good to know[/bold]
 
   • It assumes the future looks like the history: the
@@ -175,6 +192,7 @@ the coin flip. The 85% row is the date to commit to: in
 [bold]See also[/bold]
 
   ghstat forecast --help   all options
+  ghstat tickets --help    PRs per ticket
   docs/forecasting.md      the full guide, in the repo
 """
 

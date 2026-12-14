@@ -131,7 +131,7 @@ def _backoff(attempt: int) -> float:
 
 
 _PR_FIELDS = """
-  id number title url state isDraft createdAt updatedAt mergedAt closedAt baseRefName
+  id number title url state isDraft createdAt updatedAt mergedAt closedAt baseRefName headRefName
   author { __typename login }
 """
 

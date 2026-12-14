@@ -6,7 +6,7 @@
       "state": "MERGED", "isDraft": false,
       "createdAt": "2026-12-14T09:00:00Z", "updatedAt": "2026-12-15T09:30:00Z",
       "mergedAt": "2026-12-15T09:30:00Z", "closedAt": "2026-12-15T09:30:00Z",
-      "baseRefName": "trunk", "author": {"__typename": "User", "login": "alice"},
+      "baseRefName": "trunk", "headRefName": "alice/landing", "author": {"__typename": "User", "login": "alice"},
       "commits": {
         "pageInfo": {"hasNextPage": false, "endCursor": null},
         "nodes": [
@@ -39,11 +39,11 @@
       }
     },
     {
-      "id": "PR_web_11", "number": 11, "title": "Stacked: landing page copy", "url": "https://github.com/acme/web/pull/11",
+      "id": "PR_web_11", "number": 11, "title": "Stacked: landing page copy (ABC-1)", "url": "https://github.com/acme/web/pull/11",
       "state": "MERGED", "isDraft": false,
       "createdAt": "2026-12-15T09:00:00Z", "updatedAt": "2026-12-15T12:00:00Z",
       "mergedAt": "2026-12-15T12:00:00Z", "closedAt": "2026-12-15T12:00:00Z",
-      "baseRefName": "feature-y", "author": {"__typename": "User", "login": "bob"},
+      "baseRefName": "feature-y", "headRefName": "bob/copy", "author": {"__typename": "User", "login": "bob"},
       "commits": {
         "pageInfo": {"hasNextPage": false, "endCursor": null},
         "nodes": [{"commit": {"oid": "w3", "authoredDate": "2026-12-15T08:00:00Z", "committedDate": "2026-12-15T08:00:00Z"}}]
@@ -68,7 +68,7 @@
       "state": "OPEN", "isDraft": true,
       "createdAt": "2026-11-16T09:00:00Z", "updatedAt": "2026-11-16T09:00:00Z",
       "mergedAt": null, "closedAt": null,
-      "baseRefName": "trunk", "author": {"__typename": "User", "login": "bob"},
+      "baseRefName": "trunk", "headRefName": "bob/dark-mode", "author": {"__typename": "User", "login": "bob"},
       "commits": {
         "pageInfo": {"hasNextPage": false, "endCursor": null},
         "nodes": [{"commit": {"oid": "w4", "authoredDate": "2026-11-16T08:00:00Z", "committedDate": "2026-11-16T08:00:00Z"}}]

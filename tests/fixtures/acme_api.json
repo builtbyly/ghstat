@@ -2,11 +2,11 @@
   "default_branch": "main",
   "pull_requests": [
     {
-      "id": "PR_api_1", "number": 1, "title": "Add rate limiter", "url": "https://github.com/acme/api/pull/1",
+      "id": "PR_api_1", "number": 1, "title": "ABC-1 Add rate limiter", "url": "https://github.com/acme/api/pull/1",
       "state": "MERGED", "isDraft": false,
       "createdAt": "2026-11-30T13:00:00Z", "updatedAt": "2026-12-02T11:00:00Z",
       "mergedAt": "2026-12-02T11:00:00Z", "closedAt": "2026-12-02T11:00:00Z",
-      "baseRefName": "main", "author": {"__typename": "User", "login": "alice"},
+      "baseRefName": "main", "headRefName": "alice/rate-limiter", "author": {"__typename": "User", "login": "alice"},
       "commits": {
         "pageInfo": {"hasNextPage": true, "endCursor": "api1-commits-1"},
         "nodes": [{"commit": {"oid": "a1", "authoredDate": "2026-11-30T09:00:00Z", "committedDate": "2026-11-30T09:00:00Z"}}]
@@ -37,11 +37,11 @@
       }
     },
     {
-      "id": "PR_api_2", "number": 2, "title": "Refactor storage", "url": "https://github.com/acme/api/pull/2",
+      "id": "PR_api_2", "number": 2, "title": "ABC-2 Refactor storage, as ABC-1 needs", "url": "https://github.com/acme/api/pull/2",
       "state": "MERGED", "isDraft": false,
       "createdAt": "2026-12-07T09:00:00Z", "updatedAt": "2026-12-08T15:00:00Z",
       "mergedAt": "2026-12-08T15:00:00Z", "closedAt": "2026-12-08T15:00:00Z",
-      "baseRefName": "main", "author": {"__typename": "User", "login": "bob"},
+      "baseRefName": "main", "headRefName": "bob/storage", "author": {"__typename": "User", "login": "bob"},
       "commits": {
         "pageInfo": {"hasNextPage": false, "endCursor": null},
         "nodes": [{"commit": {"oid": "b1", "authoredDate": "2026-12-07T08:00:00Z", "committedDate": "2026-12-07T08:00:00Z"}}]
@@ -69,7 +69,7 @@
       "state": "MERGED", "isDraft": false,
       "createdAt": "2026-12-09T09:00:00Z", "updatedAt": "2026-12-10T10:00:00Z",
       "mergedAt": "2026-12-10T10:00:00Z", "closedAt": "2026-12-10T10:00:00Z",
-      "baseRefName": "main", "author": {"__typename": "User", "login": "carol"},
+      "baseRefName": "main", "headRefName": "carol/ABC-1-wire-handlers", "author": {"__typename": "User", "login": "carol"},
       "commits": {
         "pageInfo": {"hasNextPage": false, "endCursor": null},
         "nodes": [{"commit": {"oid": "c1", "authoredDate": "2026-12-09T08:00:00Z", "committedDate": "2026-12-09T08:00:00Z"}}]
@@ -101,7 +101,7 @@
       "state": "MERGED", "isDraft": false,
       "createdAt": "2026-12-03T08:00:00Z", "updatedAt": "2026-12-03T09:00:00Z",
       "mergedAt": "2026-12-03T09:00:00Z", "closedAt": "2026-12-03T09:00:00Z",
-      "baseRefName": "main", "author": {"__typename": "Bot", "login": "dependabot"},
+      "baseRefName": "main", "headRefName": "dependabot/pip/httpx", "author": {"__typename": "Bot", "login": "dependabot"},
       "commits": {
         "pageInfo": {"hasNextPage": false, "endCursor": null},
         "nodes": [{"commit": {"oid": "d1", "authoredDate": "2026-12-03T07:00:00Z", "committedDate": "2026-12-03T07:00:00Z"}}]
@@ -121,7 +121,7 @@
       "state": "MERGED", "isDraft": false,
       "createdAt": "2026-12-04T08:00:00Z", "updatedAt": "2026-12-04T10:00:00Z",
       "mergedAt": "2026-12-04T10:00:00Z", "closedAt": "2026-12-04T10:00:00Z",
-      "baseRefName": "main", "author": {"__typename": "User", "login": "deploy-pipeline"},
+      "baseRefName": "main", "headRefName": "release/1.4.0", "author": {"__typename": "User", "login": "deploy-pipeline"},
       "commits": {
         "pageInfo": {"hasNextPage": false, "endCursor": null},
         "nodes": [{"commit": {"oid": "e1", "authoredDate": "2026-12-04T07:00:00Z", "committedDate": "2026-12-04T07:00:00Z"}}]
@@ -138,7 +138,7 @@
       "state": "MERGED", "isDraft": false,
       "createdAt": "2026-12-01T09:00:00Z", "updatedAt": "2026-12-01T13:00:00Z",
       "mergedAt": "2026-12-01T13:00:00Z", "closedAt": "2026-12-01T13:00:00Z",
-      "baseRefName": "main", "author": {"__typename": "User", "login": "dave"},
+      "baseRefName": "main", "headRefName": "dave/typo", "author": {"__typename": "User", "login": "dave"},
       "commits": {
         "pageInfo": {"hasNextPage": false, "endCursor": null},
         "nodes": [{"commit": {"oid": "f1", "authoredDate": "2026-12-01T08:00:00Z", "committedDate": "2026-12-01T08:00:00Z"}}]
@@ -160,7 +160,7 @@
       "state": "OPEN", "isDraft": false,
       "createdAt": "2026-12-17T09:00:00Z", "updatedAt": "2026-12-17T09:00:00Z",
       "mergedAt": null, "closedAt": null,
-      "baseRefName": "main", "author": {"__typename": "User", "login": "alice"},
+      "baseRefName": "main", "headRefName": "alice/ABC-3-metrics", "author": {"__typename": "User", "login": "alice"},
       "commits": {
         "pageInfo": {"hasNextPage": false, "endCursor": null},
         "nodes": [{"commit": {"oid": "g1", "authoredDate": "2026-12-17T08:00:00Z", "committedDate": "2026-12-17T08:00:00Z"}}]
@@ -177,7 +177,7 @@
       "state": "CLOSED", "isDraft": false,
       "createdAt": "2026-12-14T10:00:00Z", "updatedAt": "2026-12-15T09:00:00Z",
       "mergedAt": null, "closedAt": "2026-12-15T09:00:00Z",
-      "baseRefName": "main", "author": {"__typename": "User", "login": "bob"},
+      "baseRefName": "main", "headRefName": "bob/cache", "author": {"__typename": "User", "login": "bob"},
       "commits": {
         "pageInfo": {"hasNextPage": false, "endCursor": null},
         "nodes": [{"commit": {"oid": "h1", "authoredDate": "2026-12-14T09:00:00Z", "committedDate": "2026-12-14T09:00:00Z"}}]
@@ -202,7 +202,7 @@
       "state": "MERGED", "isDraft": false,
       "createdAt": "2026-11-17T09:00:00Z", "updatedAt": "2026-11-18T10:00:00Z",
       "mergedAt": "2026-11-18T10:00:00Z", "closedAt": "2026-11-18T10:00:00Z",
-      "baseRefName": "main", "author": {"__typename": "User", "login": "alice"},
+      "baseRefName": "main", "headRefName": "alice/ABC-2-old-change", "author": {"__typename": "User", "login": "alice"},
       "commits": {
         "pageInfo": {"hasNextPage": false, "endCursor": null},
         "nodes": [{"commit": {"oid": "i1", "authoredDate": "2026-11-17T08:00:00Z", "committedDate": "2026-11-17T08:00:00Z"}}]
@@ -224,7 +224,7 @@
       "state": "MERGED", "isDraft": false,
       "createdAt": "2025-05-20T09:00:00Z", "updatedAt": "2025-06-01T10:00:00Z",
       "mergedAt": "2025-06-01T10:00:00Z", "closedAt": "2025-06-01T10:00:00Z",
-      "baseRefName": "main", "author": {"__typename": "User", "login": "alice"},
+      "baseRefName": "main", "headRefName": "alice/ancient", "author": {"__typename": "User", "login": "alice"},
       "commits": {
         "pageInfo": {"hasNextPage": false, "endCursor": null},
         "nodes": [{"commit": {"oid": "z1", "authoredDate": "2025-05-20T08:00:00Z", "committedDate": "2025-05-20T08:00:00Z"}}]

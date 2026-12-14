@@ -18,7 +18,7 @@ WARNING = "yellow"  # the "warning:" prefix
 
 # What gets TYPED: a ghstat command with its words, or a flag on its own.
 # "ghstat" counts as typed only before a command, so prose such as "the ghstat repo" stays plain.
-COMMANDS = ("sync", "cycle-time", "size", "throughput", "forecast", "reviewers", "prs", "config", "help")
+COMMANDS = ("sync", "cycle-time", "size", "throughput", "forecast", "reviewers", "prs", "tickets", "config", "help")
 TYPED_PATTERN = re.compile(
     rf"ghstat (?:{'|'.join(COMMANDS)})(?![\w-])(?: [\w./%-]+)*|(?<![\w-])--[a-z][\w-]*"
 )

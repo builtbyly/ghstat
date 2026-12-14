@@ -26,6 +26,7 @@ class PullRequest:
     updated_at: datetime
     merged_at: datetime | None
     closed_at: datetime | None
+    head_ref: str | None = None  # the branch; None for a pull request synced before ghstat stored it
 
 
 @dataclass(frozen=True)
@@ -93,6 +94,7 @@ def normalize(raw: dict[str, Any], repo: str, default_branch: str) -> PullReques
         updated_at=parse_timestamp(raw["updatedAt"]),
         merged_at=_optional_timestamp(raw.get("mergedAt")),
         closed_at=_optional_timestamp(raw.get("closedAt")),
+        head_ref=raw.get("headRefName"),
     )
     reviews = tuple(_review(node) for node in raw["reviews"]["nodes"] if node)
     commits = tuple(_commit(node["commit"]) for node in raw["commits"]["nodes"] if node)

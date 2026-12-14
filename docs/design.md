@@ -54,7 +54,7 @@ DuckDB allows one writing process per file, and while `ghstat sync` writes, no o
 
 The database stores two forms of each pull request:
 
-- normalized tables of pull requests, events, reviews and changed files, which the analysis commands query
+- normalized tables of pull requests, events, reviews, commits and changed files, which the analysis commands query
 - the raw GraphQL response, so that a new event type or metric can be derived again without a full fetch from GitHub
 
 The raw responses take a few MB per repository and year.
@@ -74,6 +74,14 @@ Scopes are the extension point for larger audiences: a team or a product unit be
 ### Areas
 
 An area is a named part of a repository, given by path globs, such as the gateway and the worker of one service. A pull request belongs to an area when one of its changed files matches, not counting the files that match `size.ignore_globs`, so a lock-file update does not place it anywhere. `--area NAME` keeps only the pull requests of that area, and `--group-by area` splits the rows. With `--group-by area`, a pull request that touches two areas counts in both, and one that touches none counts under `other`.
+
+### Tickets
+
+A ticket is the unit a team plans in, such as a Jira issue, and one ticket often takes several pull requests. `[tickets] pattern` is a regular expression that says what a ticket key looks like: `'[A-Z][A-Z0-9]+-[0-9]+'` finds Jira keys such as `ABC-123`. The ticket of a pull request is the first match in its title, or else the first match in its branch name. Keys are compared in upper case, so `abc-123` and `ABC-123` are one ticket. The pattern itself is case-sensitive: start it with `(?i)` to find `abc-123` in a branch name.
+
+The pattern lives in the configuration so that this repository names no project. A pattern that names the projects, such as `'(?:ABC|XYZ)-[0-9]+'`, avoids false matches such as `UTF-8` or `SHA-256` in a title.
+
+Without a `[tickets]` table the feature is off: `ghstat prs` has no `ticket` column, and `ghstat tickets` and `--group-by ticket` stop with an error that shows the key to add. The ticket is derived when a report runs and is not stored, so a changed pattern applies to the data already synced.
 
 ### Example
 
@@ -105,6 +113,9 @@ to = "merged"
 gateway = ["services/gateway/**"]
 worker = ["services/worker/**"]
 
+[tickets]
+pattern = "[A-Z][A-Z0-9]+-[0-9]+"   # a Jira key, such as ABC-123
+
 [scopes.me]
 repos = ["acme/backend"]
 members = ["alice"]
@@ -130,6 +141,8 @@ github_team = "acme/platform"
 The first sync of a repository defaults to `12m`. Later syncs fetch only the pull requests that GitHub updated after the previous sync.
 
 A sync first lists the pull requests updated in the window, with only their dates and state, and then fetches the full details of those that were active in the window: open, or created, merged or closed in it. A bulk action on a repository can mark thousands of old pull requests as updated, and none of them changes a number in the window. Details that are already stored with the same update time are not fetched again. Detail requests run four at a time, and a progress bar shows the count and the time remaining.
+
+The sync stores the branch name of each pull request, which `[tickets]` searches for a ticket key. Pull requests synced by a version that did not store it have none, so a report that uses tickets searches only their titles and prints a warning with the command to run, `ghstat sync --since DATE`. If the configuration has a `[tickets]` table, that sync fetches the pull requests without a stored branch name again, even when nothing else about them changed.
 
 ## Data Model
 
@@ -217,7 +230,7 @@ In a color terminal, a row with an `n` below 5 is dimmed, and a note under the t
 
 The percentiles are configurable under `[stats] percentiles`, with up to four values, and the columns take their names: `[50, 80, 95]` gives `p50`, `p80` and `p95`. The default, 50, 85 and 95, follows the flow-metrics convention, in which 85% is the usual level for a service level expectation. Other tools often use p75, p80 or p90, so numbers compare only between reports that use the same percentiles. With few pull requests in a row, the upper percentiles rest on the slowest one or two of them.
 
-`--group-by week|repo|size|author|area` splits the rows of a command.
+`--group-by week|repo|size|author|area|ticket` splits the rows of a command. With `--group-by ticket`, pull requests that name no ticket count under `none`.
 
 ## Commands
 
@@ -229,8 +242,9 @@ The percentiles are configurable under `[stats] percentiles`, with up to four va
 | `ghstat reviewers` | Reviews per person, pickup time per reviewer, and the share of reviews done by the most active reviewers |
 | `ghstat size` | Phase durations by size bucket |
 | `ghstat forecast` | When N more pull requests merge, how many merge by a date, or the chance of both, from the weekly merges of the period |
-| `ghstat prs` | Individual pull requests, for example `ghstat prs --slowest pickup --top 10` |
-| `ghstat config` | The resolved scopes, teams, phases and working hours |
+| `ghstat prs` | Individual pull requests, for example `ghstat prs --slowest pickup --top 10`; with `[tickets]`, a `ticket` column |
+| `ghstat tickets` | Merged pull requests per ticket: the number of tickets, the mean and the percentiles, and the share of merged pull requests that name no ticket |
+| `ghstat config` | The resolved scopes, teams, areas, phases, working hours and ticket pattern |
 
 `ghstat prs` is the drill-down: when an aggregate looks wrong, it lists the pull requests behind it.
 
@@ -250,9 +264,26 @@ A forecast replaces dividing the remaining work by the average rate. That divisi
 
 Throughput, WIP and cycle time relate through Little's law: average cycle time equals average WIP divided by average throughput. A cycle time that grows while throughput stays flat points to too much work in progress.
 
+### PRs per Ticket
+
+`ghstat tickets` answers how many pull requests a ticket takes. That ratio turns a list of tickets into the number of pull requests that `ghstat forecast` needs. The command takes the pull requests of the scope that merged in the period and groups them by [ticket](#tickets). Its one row holds:
+
+| Column | Meaning |
+|---|---|
+| `tickets` | Tickets with at least one pull request merged in the period |
+| `prs` | Merged pull requests that name a ticket |
+| `mean`, `p50`, `p85`, `p95` | Pull requests per ticket; `mean` equals `prs` divided by `tickets` |
+| `no_ticket`, `no_ticket_pct` | Merged pull requests that name no ticket, as a count and as a share of all merged pull requests |
+
+One line above the table gives the mean and the 85% value, and a second line gives the share that names no ticket. With fewer than 5 tickets, a note calls the number rough.
+
+The mean is the multiplier for a list of tickets. The count for many tickets is a sum, and a few large tickets carry much of it, so `p50`, the typical ticket, undercounts. `p85` suits a short list, where one large ticket changes the total, and a count with a safety margin.
+
+Two things make the ratio lean low. A ticket that began before the period, or is still in progress, counts only the pull requests merged inside the period; ghstat does not know when a ticket is done. Pull requests that name no ticket are outside the ratio, so when their share is large, the pull request count for a forecast grows by it: [forecasting.md](forecasting.md#choices-that-change-the-answer) shows the arithmetic.
+
 ### Common Options
 
-All analysis commands accept the options below. An option that would not change a command's output is left out of that command: `throughput` takes no `--calendar`, `--include-stacked` or `--anonymize`, and `size` takes no `--anonymize`.
+All analysis commands accept the options below. An option that would not change a command's output is left out of that command: `throughput`, `forecast` and `tickets` take no `--calendar`, `--include-stacked` or `--anonymize`, and `size` takes no `--anonymize`.
 
 - `--scope NAME` or `--repo owner/name`
 - `--since VALUE`, with the formats of `ghstat sync`. Without it, a report starts where the synced data of its repositories starts. Each sync records that date: a sync that continues the previous one keeps the earlier start, and a sync after a gap starts the coverage again at its own cutoff. A `--since` earlier than the synced data prints a warning, because the report would count nothing before that date
@@ -278,5 +309,5 @@ The code holds no company data: examples and fixtures use made-up names such as 
 Version 1 contains everything above. Later versions add, in order:
 
 1. CI metrics: failure rate, flaky checks, and time spent waiting on checks.
-2. Jira linking, from ticket to pull requests, for estimates per ticket.
+2. Jira linking beyond the key in a title or branch: the status and type of each ticket, so that `ghstat tickets` counts finished tickets only.
 3. A UI over the database or the JSON output.

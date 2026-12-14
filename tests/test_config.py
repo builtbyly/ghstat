@@ -30,6 +30,7 @@ def test_the_design_example_parses() -> None:
     assert config.scopes["me"].members == {"alice"}
     assert config.scopes["team"].github_team == "acme/platform"
     assert config.scopes["team"].repos == ("acme/backend", "acme/frontend")
+    assert config.ticket_pattern.pattern == "[A-Z][A-Z0-9]+-[0-9]+"
 
 
 def test_missing_file_gives_defaults(tmp_path: Path) -> None:
@@ -66,6 +67,11 @@ def test_invalid_toml_is_a_config_error(tmp_path: Path) -> None:
         ("[stats]\npercentiles = [50, 100]", "between 1 and 99"),
         ("[stats]\npercentiles = []", "1 to 4"),
         ("[stats]\npercentiles = [50, 80.5]", "whole numbers"),
+        ("[tickets]\npattern = 'ABC-([0-9]+'", "[tickets] pattern is not a valid regular expression"),
+        ("[tickets]\npattern = 7", "[tickets] pattern must be a regular expression in quotes"),
+        ("[tickets]\npattern = ''", "[tickets] pattern must be a regular expression in quotes"),
+        ("[tickets]", "[tickets] needs a pattern"),
+        ("[tickets]\npattern = 'ABC-[0-9]+'\nproject = 'ABC'", "unknown keys ['project']"),
     ],
 )
 def test_invalid_config_is_rejected_with_a_clear_message(toml: str, message: str) -> None:
@@ -97,3 +103,12 @@ def test_resolve_scope() -> None:
 def test_percentiles_default_to_50_85_95_and_can_be_changed() -> None:
     assert parse_config({}).percentiles == (50, 85, 95)
     assert parse_config(tomllib.loads("[stats]\npercentiles = [50, 80, 95]")).percentiles == (50, 80, 95)
+
+
+def test_tickets_are_off_without_a_tickets_table() -> None:
+    assert parse_config({}).ticket_pattern is None
+
+
+def test_ticket_pattern_is_a_regular_expression() -> None:
+    config = parse_config(tomllib.loads("[tickets]\npattern = '[A-Z][A-Z0-9]+-[0-9]+'"))
+    assert config.ticket_pattern.search("fix ABC-12 now").group() == "ABC-12"

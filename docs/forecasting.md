@@ -80,7 +80,26 @@ The confidence levels come from `[stats] percentiles` in the config, 50, 85 and 
 
 ## Choices That Change the Answer
 
-**Count the remaining work in pull requests.** The forecast counts merged pull requests, so the number you give must also be pull requests. If the work is a list of tickets, estimate how many pull requests each ticket takes, for example from how many merged pull requests recent tickets needed.
+**Count the remaining work in pull requests.** The forecast counts merged pull requests, so the number you give must also be pull requests. If the work is a list of tickets, `ghstat tickets` measures how many merged pull requests a ticket took. It reads the ticket key from each pull request's title or branch name, and it needs a `[tickets]` table in the config that says what a key looks like (see [Tickets](design.md#tickets)).
+
+```
+PRs per ticket (merged PRs, since 2026-09-07)
+Per ticket: 3.1 PRs on average, 5.0 to be safe (p85)
+No ticket: 12 of 130 merged PRs (9.2%)
+
+ tickets   prs   mean   p50   p85   p95   no ticket   no ticket%
+ ───────────────────────────────────────────────────────────────
+      38   118    3.1   2.0   5.0   8.0          12          9.2
+```
+
+Multiply the remaining tickets by `mean`: 46 tickets × 3.1 PRs per ticket ≈ 143 PRs. The total for many tickets is a sum, and the few large tickets carry much of it, so the typical ticket (`p50`) undercounts: 46 × 2.0 = 92. For a safer count, or for a list of only a few tickets, where one large ticket changes the total, use `p85`: 46 × 5.0 = 230.
+
+The ratio leans low in two ways, so check both before you trust it:
+
+- A ticket that began before the period, or is still in progress, counts only the pull requests merged inside the period. Use a period several times longer than a ticket takes.
+- Pull requests that name no ticket are outside the ratio, and the team will keep merging them beside the tickets. Divide by the share that does name a ticket: at 9.2% with no ticket, 143 / (1 − 0.092) ≈ 157 PRs.
+
+Run `ghstat tickets` with the same `--scope` and `--area` as the forecast, so both describe the same people and the same kind of work.
 
 **Match the history to the work.** The history comes from the same scope and area as the forecast. A forecast for gateway work should use `--area gateway` and the scope of the people who will do it, such as `--scope team`. Otherwise the rate includes work that does not compete for the same people. If the team is about to change focus, the history describes the old focus. For example, a team that spent a third of its time on the gateway merged about 2 gateway pull requests a week; if it now works only on the gateway, forecast without `--area` as well, which uses the team's whole pace, and treat the two results as the range. Then check after a few weeks with `ghstat throughput --area gateway` which one the team is following.
 
@@ -110,3 +129,4 @@ Re-run the forecast every week or two with the current count. The dates should s
 - `ghstat help forecast`: the short version in the terminal.
 - `ghstat forecast --help`: all options.
 - `ghstat throughput`: the weekly merges the forecast draws from.
+- `ghstat tickets`: pull requests per ticket, to turn a list of tickets into a number of pull requests.

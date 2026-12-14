@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -11,6 +12,7 @@ from ghstat.normalize import PullRequestRecord, Review, counted_reviews
 from ghstat.phases import Measure, PhaseValue, adhoc_phase, preset_phases, review_rounds
 from ghstat.size import areas_touched, size_bucket, size_lines
 from ghstat.stats import Sample
+from ghstat.tickets import NO_TICKET, ticket_key
 from ghstat.workhours import calendar_duration, working_duration
 
 REVIEW_ROUNDS = "review_rounds"
@@ -27,6 +29,7 @@ class Options:
     size: SizeConfig
     extra_phases: tuple[PhaseDef, ...]
     areas: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    ticket_pattern: re.Pattern[str] | None = None
 
     @property
     def measure(self) -> Measure:
@@ -50,6 +53,7 @@ class PrMetrics:
     review_rounds: int | None
     reviews: tuple[Review, ...]
     areas: tuple[str, ...] = ()
+    ticket: str | None = None
 
     @property
     def last_activity(self) -> datetime:
@@ -83,6 +87,7 @@ def measure_pr(record: PullRequestRecord, options: Options) -> PrMetrics:
     reviews = tuple(counted_reviews(record.pr.author, record.reviews))
     lines = size_lines(record.files, options.size.ignore_globs)
     merged_at = record.pr.merged_at
+    pattern = options.ticket_pattern
     return PrMetrics(
         record=record,
         lines=lines,
@@ -93,6 +98,7 @@ def measure_pr(record: PullRequestRecord, options: Options) -> PrMetrics:
         review_rounds=review_rounds(reviews, record.commits, merged_at) if merged_at else None,
         reviews=reviews,
         areas=areas_touched(record.files, options.areas, options.size.ignore_globs),
+        ticket=ticket_key(pattern, record.pr.title, record.pr.head_ref) if pattern else None,
     )
 
 
@@ -134,6 +140,7 @@ def duration_samples(
                     size_rank=SIZE_BUCKETS.index(item.size),
                     reviewer=item.first_reviewer,
                     area=area,
+                    ticket=item.ticket or NO_TICKET,
                 )
                 for area in areas
             )

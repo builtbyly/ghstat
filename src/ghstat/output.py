@@ -25,6 +25,8 @@ TABLE_HEADERS = {
     "share_pct": "share%",
     "chance_pct": "chance%",
     "cumulative_pct": "cum%",
+    "no_ticket": "no ticket",
+    "no_ticket_pct": "no ticket%",
 }
 
 

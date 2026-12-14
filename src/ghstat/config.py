@@ -17,6 +17,7 @@ PRESET_PHASES = ("coding", "pickup", "review", "merge", "total")
 SIZE_BUCKETS = ("XS", "S", "M", "L", "XL")
 DEFAULT_THRESHOLDS = {"xs": 10, "s": 50, "m": 250, "l": 1000}
 DEFAULT_PERCENTILES = (50, 85, 95)
+TICKET_PATTERN_EXAMPLE = "[A-Z][A-Z0-9]+-[0-9]+"
 
 _REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 _PHASE_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
@@ -70,6 +71,7 @@ class Config:
     scopes: dict[str, Scope]
     percentiles: tuple[int, ...] = DEFAULT_PERCENTILES
     areas: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    ticket_pattern: re.Pattern[str] | None = None
 
 
 def load_config(path: Path) -> Config:
@@ -84,7 +86,7 @@ def load_config(path: Path) -> Config:
 
 
 def parse_config(data: dict[str, Any]) -> Config:
-    top_level = {"default_scope", "working_hours", "exclude", "size", "phases", "scopes", "stats", "areas"}
+    top_level = {"default_scope", "working_hours", "exclude", "size", "phases", "scopes", "stats", "areas", "tickets"}
     _check_keys(data, top_level, "config")
     scopes = {name: _parse_scope(name, table) for name, table in _table(data, "scopes").items()}
     default_scope = data.get("default_scope")
@@ -101,6 +103,7 @@ def parse_config(data: dict[str, Any]) -> Config:
         scopes=scopes,
         percentiles=_parse_percentiles(_table(data, "stats")),
         areas=_parse_areas(_table(data, "areas")),
+        ticket_pattern=_parse_tickets(data),
     )
 
 
@@ -112,6 +115,24 @@ def _parse_areas(table: dict[str, Any]) -> dict[str, tuple[str, ...]]:
             raise ConfigError(f"[areas] {name} needs at least one path glob, like [\"services/gateway/**\"]")
         areas[name] = tuple(globs)
     return areas
+
+
+def _parse_tickets(data: dict[str, Any]) -> re.Pattern[str] | None:
+    """The pattern of a ticket key, or None without a [tickets] table: the ticket columns and commands are off."""
+    if "tickets" not in data:
+        return None
+    where = "[tickets]"
+    table = _table(data, "tickets")
+    _check_keys(table, {"pattern"}, where)
+    if "pattern" not in table:
+        raise ConfigError(f"{where} needs a pattern, such as pattern = {TICKET_PATTERN_EXAMPLE!r}")
+    pattern = table["pattern"]
+    if not isinstance(pattern, str) or not pattern:
+        raise ConfigError(f"{where} pattern must be a regular expression in quotes, such as {TICKET_PATTERN_EXAMPLE!r}")
+    try:
+        return re.compile(pattern)
+    except re.error as error:
+        raise ConfigError(f"{where} pattern is not a valid regular expression: {error}") from None
 
 
 def _parse_percentiles(table: dict[str, Any]) -> tuple[int, ...]:

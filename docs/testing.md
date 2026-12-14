@@ -13,7 +13,7 @@ The suite takes about 15 seconds and makes no network calls. A passing run ends 
 
 ## How GitHub Is Replaced
 
-No test calls GitHub. `tests/fake_github.py` answers the client's GraphQL requests through `httpx.MockTransport`, serving pull requests from two recorded repositories in `tests/fixtures/`: `acme_api.json` and `acme_web.json`. It pages listings like GitHub does and answers team queries from a dictionary.
+No test calls GitHub. `tests/fake_github.py` answers the client's GraphQL requests through `httpx.MockTransport`, serving pull requests from two recorded repositories in `tests/fixtures/`: `acme_api.json` and `acme_web.json`. It pages listings like GitHub does and answers team queries from a dictionary. Ticket keys in the fixtures are synthetic (`ABC-1`): no title or branch names a real project.
 
 `tests/conftest.py` builds a `Workspace` for each test:
 
@@ -30,7 +30,7 @@ No test calls GitHub. `tests/fake_github.py` answers the client's GraphQL reques
 |---|---|
 | `test_workhours.py`, `test_phases.py` | Working-hours durations and phase boundaries. These were written test-first: an error here changes every number and nothing in the output would show it |
 | `test_normalize.py`, `test_github.py`, `test_sync.py`, `test_db.py` | Parsing GraphQL responses, the client's paging, retries and rate limits, and what sync stores and skips |
-| `test_config.py`, `test_since.py`, `test_size.py`, `test_bots_and_anonymize.py` | Config validation, window parsing, globs and sizes, bots and aliases |
+| `test_config.py`, `test_since.py`, `test_size.py`, `test_bots_and_anonymize.py`, `test_tickets.py` | Config validation, window parsing, globs and sizes, bots and aliases, ticket keys |
 | `test_forecast.py` | Weekly history and the Monte Carlo helpers, with fixed seeds |
 | `test_end_to_end.py` | Syncs both fixture repositories, then runs every command through the CLI and checks the printed numbers and the output conventions |
 
@@ -54,7 +54,7 @@ To test styled output, set `FORCE_COLOR=1` with `monkeypatch` and look for the e
 
 ## Adding a Test
 
-- **A new behavior visible in the output:** add a test to `test_end_to_end.py` using the `synced` fixture, or `with_areas` when it needs `[areas]`. Assert on JSON rows (`as_json`) for numbers and on the table text for wording.
+- **A new behavior visible in the output:** add a test to `test_end_to_end.py` using the `synced` fixture, `with_areas` when it needs `[areas]`, or `with_tickets` when it needs `[tickets]`; the docstring of `with_tickets` lists which fixture pull request names which key. Assert on JSON rows (`as_json`) for numbers and on the table text for wording.
 - **A new kind of pull request:** add it to a fixture JSON file, then update the docstring's scope list and every expected number it changes, recomputed by hand.
 - **A new pure function:** test it directly in the module's own test file.
 

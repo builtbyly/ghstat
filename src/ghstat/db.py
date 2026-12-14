@@ -23,6 +23,7 @@ SCHEMA = (
         repo TEXT NOT NULL, number INTEGER NOT NULL, title TEXT, url TEXT, author TEXT, author_type TEXT,
         base_ref TEXT, stacked BOOLEAN, state TEXT, is_draft BOOLEAN, created_at TIMESTAMP,
         updated_at TIMESTAMP, merged_at TIMESTAMP, closed_at TIMESTAMP, PRIMARY KEY (repo, number))""",
+    "ALTER TABLE pull_requests ADD COLUMN IF NOT EXISTS head_ref TEXT",
     """CREATE TABLE IF NOT EXISTS events (
         repo TEXT NOT NULL, number INTEGER NOT NULL, seq INTEGER NOT NULL, type TEXT NOT NULL,
         occurred_at TIMESTAMP NOT NULL, actor TEXT)""",
@@ -90,7 +91,7 @@ def upsert_prs(
                 connection.execute(
                     f"DELETE FROM {table} WHERE repo = ? AND number = ?", [record.pr.repo, record.pr.number]
                 )
-        _insert(connection, "pull_requests", 14, [_pr_row(record.pr) for record, _ in items])
+        _insert(connection, "pull_requests", 15, [_pr_row(record.pr) for record, _ in items])
         _insert(
             connection,
             "events",
@@ -146,20 +147,30 @@ def mark_synced(
     )
 
 
-def stored_updates(connection: duckdb.DuckDBPyConnection, repo: str) -> dict[int, datetime]:
-    rows = connection.execute("SELECT number, updated_at FROM pull_requests WHERE repo = ?", [repo]).fetchall()
+def stored_updates(
+    connection: duckdb.DuckDBPyConnection, repo: str, with_branch_only: bool = False
+) -> dict[int, datetime]:
+    """When each stored pull request was last updated. With with_branch_only, those stored without a branch name
+    are left out, so a sync fetches them again."""
+    branch = " AND head_ref IS NOT NULL" if with_branch_only else ""
+    rows = connection.execute(
+        f"SELECT number, updated_at FROM pull_requests WHERE repo = ?{branch}", [repo]
+    ).fetchall()
     return {number: _utc(updated_at) for number, updated_at in rows}
 
 
 def covered_from(connection: duckdb.DuckDBPyConnection, repos: Sequence[str]) -> dict[str, datetime | None]:
-    has_column = connection.execute(
-        "SELECT count(*) FROM duckdb_columns() WHERE table_name = 'repos' AND column_name = 'covered_from'"
-    ).fetchone()[0]
-    if not has_column:
+    if not _has_column(connection, "repos", "covered_from"):
         return {repo: None for repo in repos}
     query = "SELECT repo, covered_from FROM repos WHERE list_contains(?, repo)"
     rows = dict(connection.execute(query, [list(repos)]).fetchall())
     return {repo: _utc(rows[repo]) if rows.get(repo) else None for repo in repos}
+
+
+def _has_column(connection: duckdb.DuckDBPyConnection, table: str, column: str) -> bool:
+    """False in a database last written by a version without the column: readers cannot add it."""
+    query = "SELECT count(*) FROM duckdb_columns() WHERE table_name = ? AND column_name = ?"
+    return bool(connection.execute(query, [table, column]).fetchone()[0])
 
 
 def last_synced(connection: duckdb.DuckDBPyConnection, repo: str) -> datetime | None:
@@ -210,15 +221,17 @@ def load_records(connection: duckdb.DuckDBPyConnection, repos: Sequence[str]) ->
         repo_list,
         lambda row: Commit(row[2], _utc(row[3]), _utc(row[4])),
     )
+    head_ref = "head_ref" if _has_column(connection, "pull_requests", "head_ref") else "NULL"
     rows = connection.execute(
         "SELECT repo, number, title, url, author, author_type, base_ref, stacked, state, is_draft, created_at, "
-        "updated_at, merged_at, closed_at FROM pull_requests WHERE list_contains(?, repo) ORDER BY repo, number",
+        f"updated_at, merged_at, closed_at, {head_ref} FROM pull_requests WHERE list_contains(?, repo) "
+        "ORDER BY repo, number",
         [repo_list],
     ).fetchall()
     records = []
     for row in rows:
         key = (row[0], row[1])
-        pr = PullRequest(*row[:10], *(_utc(value) for value in row[10:]))
+        pr = PullRequest(*row[:10], *(_utc(value) for value in row[10:14]), row[14])
         records.append(
             PullRequestRecord(
                 pr=pr,
@@ -262,6 +275,7 @@ def _pr_row(pr: PullRequest) -> tuple:
         _db_time(pr.updated_at),
         _db_time(pr.merged_at),
         _db_time(pr.closed_at),
+        pr.head_ref,
     )
 
 

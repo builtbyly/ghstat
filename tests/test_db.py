@@ -115,3 +115,34 @@ def test_coverage_extends_across_contiguous_syncs_and_restarts_after_a_gap(tmp_p
         assert db.covered_from(connection, ["acme/api"]) == {"acme/api": day(1, 1)}
         db.mark_synced(connection, "acme/api", "main", day(12, 1), day(11, 1))
         assert db.covered_from(connection, ["acme/api"]) == {"acme/api": day(11, 1)}
+
+
+def test_branch_names_round_trip(tmp_path: Path) -> None:
+    with closing(db.open_write(tmp_path / "x.duckdb")) as connection:
+        db.upsert_prs(connection, fixture_records())
+        loaded = {record.pr.number: record.pr for record in db.load_records(connection, ["acme/api"])}
+    assert loaded[3].head_ref == "carol/ABC-1-wire-handlers"
+    assert loaded[3].merged_at == datetime(2026, 12, 10, 10, tzinfo=UTC)
+
+
+def test_a_database_from_before_branch_names_still_loads(tmp_path: Path) -> None:
+    path = tmp_path / "x.duckdb"
+    with closing(db.open_write(path)) as connection:
+        db.upsert_prs(connection, fixture_records())
+        connection.execute("ALTER TABLE pull_requests DROP COLUMN head_ref")
+    with closing(db.open_read(path)) as connection:
+        loaded = {record.pr.number: record.pr for record in db.load_records(connection, ["acme/api"])}
+    assert loaded[3].head_ref is None
+    assert loaded[3].title == "Stacked: wire limiter into handlers"
+
+
+def test_a_database_from_before_branch_names_gets_the_column_on_the_next_sync(tmp_path: Path) -> None:
+    path = tmp_path / "x.duckdb"
+    with closing(db.open_write(path)) as connection:
+        db.upsert_prs(connection, fixture_records())
+        connection.execute("ALTER TABLE pull_requests DROP COLUMN head_ref")
+    with closing(db.open_write(path)) as connection:
+        assert db.stored_updates(connection, "acme/api", with_branch_only=True) == {}
+        assert len(db.stored_updates(connection, "acme/api")) == 10
+        db.upsert_prs(connection, fixture_records())
+        assert len(db.stored_updates(connection, "acme/api", with_branch_only=True)) == 10

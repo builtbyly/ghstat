@@ -106,3 +106,33 @@ def test_reports_default_to_the_synced_window_and_warn_beyond_it(workspace: Work
     assert "warning" not in default.stderr
     assert "synced data starts 2026-11-01" in beyond.stderr
     assert "ghstat sync --since 2026-06-01" in beyond.stderr
+
+
+TICKETS = "\n[tickets]\npattern = '[A-Z][A-Z0-9]+-[0-9]+'\n"
+
+
+def forget_branch_names(workspace: Workspace) -> None:
+    """Leave the database as an earlier ghstat, which stored no branch names, would have."""
+    import duckdb
+
+    with duckdb.connect(str(workspace.database)) as connection:
+        connection.execute("UPDATE pull_requests SET head_ref = NULL")
+
+
+def test_sync_with_tickets_fetches_the_branch_names_an_earlier_version_left_out(workspace: Workspace) -> None:
+    workspace.invoke("sync", "--since", "2025-12-01")
+    forget_branch_names(workspace)
+    workspace.config.write_text(workspace.config.read_text() + TICKETS)
+
+    output = workspace.invoke("sync", "--since", "2025-12-01")
+
+    assert "acme/api: 9 fetched, 0 skipped of 9 updated" in output
+    rows = json.loads(workspace.invoke("prs", "--since", "2026-11-30", "--format", "json"))
+    assert {row["number"]: row["ticket"] for row in rows}[3] == "ABC-1"
+
+
+def test_sync_without_tickets_does_not_fetch_again_for_branch_names(workspace: Workspace) -> None:
+    workspace.invoke("sync", "--since", "2025-12-01")
+    forget_branch_names(workspace)
+
+    assert "acme/api: up to date, 9 checked (" in workspace.invoke("sync", "--since", "2025-12-01")
