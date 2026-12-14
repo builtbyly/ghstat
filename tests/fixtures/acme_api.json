@@ -1,0 +1,254 @@
+{
+  "default_branch": "main",
+  "pull_requests": [
+    {
+      "id": "PR_api_1", "number": 1, "title": "Add rate limiter", "url": "https://github.com/acme/api/pull/1",
+      "state": "MERGED", "isDraft": false,
+      "createdAt": "2026-11-30T13:00:00Z", "updatedAt": "2026-12-02T11:00:00Z",
+      "mergedAt": "2026-12-02T11:00:00Z", "closedAt": "2026-12-02T11:00:00Z",
+      "baseRefName": "main", "author": {"__typename": "User", "login": "alice"},
+      "commits": {
+        "pageInfo": {"hasNextPage": true, "endCursor": "api1-commits-1"},
+        "nodes": [{"commit": {"oid": "a1", "authoredDate": "2026-11-30T09:00:00Z", "committedDate": "2026-11-30T09:00:00Z"}}]
+      },
+      "reviews": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [
+          {"author": {"__typename": "User", "login": "bob"}, "state": "CHANGES_REQUESTED", "submittedAt": "2026-12-01T10:00:00Z"},
+          {"author": {"__typename": "User", "login": "alice"}, "state": "COMMENTED", "submittedAt": "2026-12-01T16:00:00Z"},
+          {"author": {"__typename": "User", "login": "bob"}, "state": "APPROVED", "submittedAt": "2026-12-02T09:00:00Z"}
+        ]
+      },
+      "files": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [
+          {"path": "src/app.py", "additions": 30, "deletions": 10},
+          {"path": "poetry.lock", "additions": 500, "deletions": 200}
+        ]
+      },
+      "timelineItems": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [
+          {"__typename": "ReviewRequestedEvent", "createdAt": "2026-11-30T13:00:00Z", "actor": {"login": "alice"},
+           "requestedReviewer": {"__typename": "User", "login": "bob"}},
+          {"__typename": "MergedEvent", "createdAt": "2026-12-02T11:00:00Z", "actor": {"login": "alice"}},
+          {"__typename": "ClosedEvent", "createdAt": "2026-12-02T11:00:00Z", "actor": {"login": "alice"}}
+        ]
+      }
+    },
+    {
+      "id": "PR_api_2", "number": 2, "title": "Refactor storage", "url": "https://github.com/acme/api/pull/2",
+      "state": "MERGED", "isDraft": false,
+      "createdAt": "2026-12-07T09:00:00Z", "updatedAt": "2026-12-08T15:00:00Z",
+      "mergedAt": "2026-12-08T15:00:00Z", "closedAt": "2026-12-08T15:00:00Z",
+      "baseRefName": "main", "author": {"__typename": "User", "login": "bob"},
+      "commits": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"commit": {"oid": "b1", "authoredDate": "2026-12-07T08:00:00Z", "committedDate": "2026-12-07T08:00:00Z"}}]
+      },
+      "reviews": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [
+          {"author": {"__typename": "User", "login": "alice"}, "state": "APPROVED", "submittedAt": "2026-12-08T13:00:00Z"}
+        ]
+      },
+      "files": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"path": "src/lib.py", "additions": 100, "deletions": 50}]
+      },
+      "timelineItems": {
+        "pageInfo": {"hasNextPage": true, "endCursor": "api2-timeline-1"},
+        "nodes": [
+          {"__typename": "ReadyForReviewEvent", "createdAt": "2026-12-07T12:00:00Z", "actor": {"login": "bob"}},
+          {"__typename": "ConvertToDraftEvent", "createdAt": "2026-12-07T14:00:00Z", "actor": {"login": "bob"}}
+        ]
+      }
+    },
+    {
+      "id": "PR_api_3", "number": 3, "title": "Stacked: wire limiter into handlers", "url": "https://github.com/acme/api/pull/3",
+      "state": "MERGED", "isDraft": false,
+      "createdAt": "2026-12-09T09:00:00Z", "updatedAt": "2026-12-10T10:00:00Z",
+      "mergedAt": "2026-12-10T10:00:00Z", "closedAt": "2026-12-10T10:00:00Z",
+      "baseRefName": "main", "author": {"__typename": "User", "login": "carol"},
+      "commits": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"commit": {"oid": "c1", "authoredDate": "2026-12-09T08:00:00Z", "committedDate": "2026-12-09T08:00:00Z"}}]
+      },
+      "reviews": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [
+          {"author": {"__typename": "User", "login": "bob"}, "state": "APPROVED", "submittedAt": "2026-12-10T09:00:00Z"}
+        ]
+      },
+      "files": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [
+          {"path": "README.md", "additions": 5, "deletions": 0},
+          {"path": "generated/api.py", "additions": 2000, "deletions": 0}
+        ]
+      },
+      "timelineItems": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [
+          {"__typename": "BaseRefChangedEvent", "createdAt": "2026-12-10T09:30:00Z",
+           "previousRefName": "feature-x", "currentRefName": "main"},
+          {"__typename": "MergedEvent", "createdAt": "2026-12-10T10:00:00Z", "actor": {"login": "carol"}}
+        ]
+      }
+    },
+    {
+      "id": "PR_api_4", "number": 4, "title": "Bump httpx", "url": "https://github.com/acme/api/pull/4",
+      "state": "MERGED", "isDraft": false,
+      "createdAt": "2026-12-03T08:00:00Z", "updatedAt": "2026-12-03T09:00:00Z",
+      "mergedAt": "2026-12-03T09:00:00Z", "closedAt": "2026-12-03T09:00:00Z",
+      "baseRefName": "main", "author": {"__typename": "Bot", "login": "dependabot"},
+      "commits": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"commit": {"oid": "d1", "authoredDate": "2026-12-03T07:00:00Z", "committedDate": "2026-12-03T07:00:00Z"}}]
+      },
+      "reviews": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": []},
+      "files": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"path": "pyproject.toml", "additions": 1, "deletions": 1}]
+      },
+      "timelineItems": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"__typename": "MergedEvent", "createdAt": "2026-12-03T09:00:00Z", "actor": {"login": "alice"}}]
+      }
+    },
+    {
+      "id": "PR_api_5", "number": 5, "title": "Release 1.4.0", "url": "https://github.com/acme/api/pull/5",
+      "state": "MERGED", "isDraft": false,
+      "createdAt": "2026-12-04T08:00:00Z", "updatedAt": "2026-12-04T10:00:00Z",
+      "mergedAt": "2026-12-04T10:00:00Z", "closedAt": "2026-12-04T10:00:00Z",
+      "baseRefName": "main", "author": {"__typename": "User", "login": "deploy-pipeline"},
+      "commits": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"commit": {"oid": "e1", "authoredDate": "2026-12-04T07:00:00Z", "committedDate": "2026-12-04T07:00:00Z"}}]
+      },
+      "reviews": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": []},
+      "files": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"path": "CHANGELOG.md", "additions": 12, "deletions": 0}]
+      },
+      "timelineItems": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": []}
+    },
+    {
+      "id": "PR_api_6", "number": 6, "title": "Fix typo in error message", "url": "https://github.com/acme/api/pull/6",
+      "state": "MERGED", "isDraft": false,
+      "createdAt": "2026-12-01T09:00:00Z", "updatedAt": "2026-12-01T13:00:00Z",
+      "mergedAt": "2026-12-01T13:00:00Z", "closedAt": "2026-12-01T13:00:00Z",
+      "baseRefName": "main", "author": {"__typename": "User", "login": "dave"},
+      "commits": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"commit": {"oid": "f1", "authoredDate": "2026-12-01T08:00:00Z", "committedDate": "2026-12-01T08:00:00Z"}}]
+      },
+      "reviews": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [
+          {"author": {"__typename": "User", "login": "bob"}, "state": "APPROVED", "submittedAt": "2026-12-01T12:00:00Z"}
+        ]
+      },
+      "files": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"path": "src/errors.py", "additions": 20, "deletions": 0}]
+      },
+      "timelineItems": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": []}
+    },
+    {
+      "id": "PR_api_7", "number": 7, "title": "Add metrics endpoint", "url": "https://github.com/acme/api/pull/7",
+      "state": "OPEN", "isDraft": false,
+      "createdAt": "2026-12-17T09:00:00Z", "updatedAt": "2026-12-17T09:00:00Z",
+      "mergedAt": null, "closedAt": null,
+      "baseRefName": "main", "author": {"__typename": "User", "login": "alice"},
+      "commits": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"commit": {"oid": "g1", "authoredDate": "2026-12-17T08:00:00Z", "committedDate": "2026-12-17T08:00:00Z"}}]
+      },
+      "reviews": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": []},
+      "files": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"path": "src/metrics.py", "additions": 3, "deletions": 1}]
+      },
+      "timelineItems": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": []}
+    },
+    {
+      "id": "PR_api_8", "number": 8, "title": "Try a new cache", "url": "https://github.com/acme/api/pull/8",
+      "state": "CLOSED", "isDraft": false,
+      "createdAt": "2026-12-14T10:00:00Z", "updatedAt": "2026-12-15T09:00:00Z",
+      "mergedAt": null, "closedAt": "2026-12-15T09:00:00Z",
+      "baseRefName": "main", "author": {"__typename": "User", "login": "bob"},
+      "commits": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"commit": {"oid": "h1", "authoredDate": "2026-12-14T09:00:00Z", "committedDate": "2026-12-14T09:00:00Z"}}]
+      },
+      "reviews": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [
+          {"author": {"__typename": "User", "login": "alice"}, "state": "COMMENTED", "submittedAt": "2026-12-14T12:00:00Z"}
+        ]
+      },
+      "files": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"path": "src/cache.py", "additions": 60, "deletions": 0}]
+      },
+      "timelineItems": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"__typename": "ClosedEvent", "createdAt": "2026-12-15T09:00:00Z", "actor": {"login": "bob"}}]
+      }
+    },
+    {
+      "id": "PR_api_9", "number": 9, "title": "Old change", "url": "https://github.com/acme/api/pull/9",
+      "state": "MERGED", "isDraft": false,
+      "createdAt": "2026-11-17T09:00:00Z", "updatedAt": "2026-11-18T10:00:00Z",
+      "mergedAt": "2026-11-18T10:00:00Z", "closedAt": "2026-11-18T10:00:00Z",
+      "baseRefName": "main", "author": {"__typename": "User", "login": "alice"},
+      "commits": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"commit": {"oid": "i1", "authoredDate": "2026-11-17T08:00:00Z", "committedDate": "2026-11-17T08:00:00Z"}}]
+      },
+      "reviews": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [
+          {"author": {"__typename": "User", "login": "bob"}, "state": "APPROVED", "submittedAt": "2026-11-18T09:00:00Z"}
+        ]
+      },
+      "files": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"path": "src/old.py", "additions": 1, "deletions": 1}]
+      },
+      "timelineItems": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": []}
+    },
+    {
+      "id": "PR_api_20", "number": 20, "title": "Ancient change", "url": "https://github.com/acme/api/pull/20",
+      "state": "MERGED", "isDraft": false,
+      "createdAt": "2025-05-20T09:00:00Z", "updatedAt": "2025-06-01T10:00:00Z",
+      "mergedAt": "2025-06-01T10:00:00Z", "closedAt": "2025-06-01T10:00:00Z",
+      "baseRefName": "main", "author": {"__typename": "User", "login": "alice"},
+      "commits": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"commit": {"oid": "z1", "authoredDate": "2025-05-20T08:00:00Z", "committedDate": "2025-05-20T08:00:00Z"}}]
+      },
+      "reviews": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": []},
+      "files": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": []},
+      "timelineItems": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": []}
+    }
+  ],
+  "follow_ups": {
+    "PR_api_1": {
+      "commits": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"commit": {"oid": "a2", "authoredDate": "2026-12-01T14:00:00Z", "committedDate": "2026-12-01T14:00:00Z"}}]
+      }
+    },
+    "PR_api_2": {
+      "timelineItems": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [
+          {"__typename": "ReadyForReviewEvent", "createdAt": "2026-12-08T09:00:00Z", "actor": {"login": "bob"}},
+          {"__typename": "MergedEvent", "createdAt": "2026-12-08T15:00:00Z", "actor": {"login": "bob"}}
+        ]
+      }
+    }
+  }
+}

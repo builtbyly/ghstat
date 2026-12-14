@@ -1,0 +1,85 @@
+{
+  "default_branch": "trunk",
+  "pull_requests": [
+    {
+      "id": "PR_web_10", "number": 10, "title": "New landing page", "url": "https://github.com/acme/web/pull/10",
+      "state": "MERGED", "isDraft": false,
+      "createdAt": "2026-12-14T09:00:00Z", "updatedAt": "2026-12-15T09:30:00Z",
+      "mergedAt": "2026-12-15T09:30:00Z", "closedAt": "2026-12-15T09:30:00Z",
+      "baseRefName": "trunk", "author": {"__typename": "User", "login": "alice"},
+      "commits": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [
+          {"commit": {"oid": "w1", "authoredDate": "2026-12-11T15:00:00Z", "committedDate": "2026-12-11T15:00:00Z"}},
+          {"commit": {"oid": "w2", "authoredDate": "2026-12-14T16:00:00Z", "committedDate": "2026-12-14T16:00:00Z"}}
+        ]
+      },
+      "reviews": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [
+          {"author": {"__typename": "User", "login": "bob"}, "state": "COMMENTED", "submittedAt": "2026-12-14T14:00:00Z"},
+          {"author": {"__typename": "Bot", "login": "copilot-pull-request-reviewer"}, "state": "COMMENTED", "submittedAt": "2026-12-14T09:05:00Z"},
+          {"author": {"__typename": "User", "login": "carol"}, "state": "APPROVED", "submittedAt": "2026-12-15T08:30:00Z"}
+        ]
+      },
+      "files": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [
+          {"path": "web/index.ts", "additions": 300, "deletions": 100},
+          {"path": "yarn.lock", "additions": 1000, "deletions": 0}
+        ]
+      },
+      "timelineItems": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [
+          {"__typename": "ReviewRequestedEvent", "createdAt": "2026-12-14T09:00:00Z", "actor": {"login": "alice"},
+           "requestedReviewer": {"__typename": "Team", "slug": "core"}},
+          {"__typename": "MergedEvent", "createdAt": "2026-12-15T09:30:00Z", "actor": {"login": "alice"}}
+        ]
+      }
+    },
+    {
+      "id": "PR_web_11", "number": 11, "title": "Stacked: landing page copy", "url": "https://github.com/acme/web/pull/11",
+      "state": "MERGED", "isDraft": false,
+      "createdAt": "2026-12-15T09:00:00Z", "updatedAt": "2026-12-15T12:00:00Z",
+      "mergedAt": "2026-12-15T12:00:00Z", "closedAt": "2026-12-15T12:00:00Z",
+      "baseRefName": "feature-y", "author": {"__typename": "User", "login": "bob"},
+      "commits": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"commit": {"oid": "w3", "authoredDate": "2026-12-15T08:00:00Z", "committedDate": "2026-12-15T08:00:00Z"}}]
+      },
+      "reviews": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [
+          {"author": {"__typename": "User", "login": "alice"}, "state": "APPROVED", "submittedAt": "2026-12-15T11:00:00Z"}
+        ]
+      },
+      "files": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"path": "web/copy.ts", "additions": 20, "deletions": 20}]
+      },
+      "timelineItems": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"__typename": "MergedEvent", "createdAt": "2026-12-15T12:00:00Z", "actor": {"login": "bob"}}]
+      }
+    },
+    {
+      "id": "PR_web_13", "number": 13, "title": "WIP: dark mode", "url": "https://github.com/acme/web/pull/13",
+      "state": "OPEN", "isDraft": true,
+      "createdAt": "2026-11-16T09:00:00Z", "updatedAt": "2026-11-16T09:00:00Z",
+      "mergedAt": null, "closedAt": null,
+      "baseRefName": "trunk", "author": {"__typename": "User", "login": "bob"},
+      "commits": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"commit": {"oid": "w4", "authoredDate": "2026-11-16T08:00:00Z", "committedDate": "2026-11-16T08:00:00Z"}}]
+      },
+      "reviews": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": []},
+      "files": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{"path": "web/theme.ts", "additions": 10, "deletions": 0}]
+      },
+      "timelineItems": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": []}
+    }
+  ],
+  "follow_ups": {}
+}
