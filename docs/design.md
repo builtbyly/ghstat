@@ -286,7 +286,7 @@ Two things make the ratio lean low. A ticket that began before the period, or is
 All analysis commands accept the options below. An option that would not change a command's output is left out of that command: `throughput`, `forecast` and `tickets` take no `--calendar`, `--include-stacked` or `--anonymize`, and `size` takes no `--anonymize`.
 
 - `--scope NAME` or `--repo owner/name`
-- `--since VALUE`, with the formats of `ghstat sync`. Without it, a report starts where the synced data of its repositories starts. Each sync records that date: a sync that continues the previous one keeps the earlier start, and a sync after a gap starts the coverage again at its own cutoff. A `--since` earlier than the synced data prints a warning, because the report would count nothing before that date
+- `--since VALUE`, with the formats of `ghstat sync`. Without it, a report starts where the synced data of its repositories starts. Each sync records that date: a sync that continues the previous one keeps the earlier start, and a sync after a gap starts the coverage again at its own cutoff. A `--since` earlier than the synced data prints a warning naming the `ghstat sync` command that fetches the rest, and the title names where the data starts, because the report counts nothing before that date
 - `--until VALUE`, the last day to count, with the same formats; without it, the period runs to now. A closed period makes a report repeatable: the numbers quoted for "9 August to 9 December" stay the same when the report runs again later. The title then names both ends, as in `Cycle time (working hours, 2026-08-09 to 2026-12-09)`
 - `--area NAME`, which keeps only the pull requests that touch that area
 - `--calendar`

@@ -156,6 +156,7 @@ def test_config_wraps_long_values_instead_of_cutting_them(
     out = synced.invoke("config")
     database = next(row["value"] for row in json.loads(synced.invoke("config", "--json")) if row["key"] == "database")
     assert database.replace(" ", "") in "".join(line[27:].strip() for line in out.splitlines())
+    assert max(map(len, out.splitlines())) <= 80
 
 
 def test_cycle_time_include_stacked_adds_stacked_pickup_and_review(synced: Workspace) -> None:
@@ -770,3 +771,9 @@ def test_prs_legend_says_a_dash_is_also_no_ticket(with_tickets: Workspace) -> No
 
 def test_prs_legend_does_not_mention_tickets_without_a_tickets_table(synced: Workspace) -> None:
     assert re.search(r"^- +not reached yet, or left out$", synced.invoke("prs", *SINCE), re.M)
+
+
+def test_a_long_title_breaks_before_its_parenthesis(synced: Workspace, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("COLUMNS", "50")
+    lines = synced.invoke("forecast", "2", *SINCE, "--start", "2027-01-04", "--by", "2027-01-20").splitlines()
+    assert lines[:2] == ["Forecast: chance of merging by 2027-01-20", "(from 2027-01-04)"]

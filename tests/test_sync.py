@@ -104,7 +104,8 @@ def test_reports_default_to_the_synced_window_and_warn_beyond_it(workspace: Work
     assert default.exit_code == 0 and beyond.exit_code == 0
     assert "since 2026-11-01" in default.stdout
     assert "warning" not in default.stderr
-    assert "synced data starts 2026-11-01" in beyond.stderr
+    assert "--since 2026-06-01 is before the synced data, which starts 2026-11-01" in beyond.stderr
+    assert "since 2026-11-01" in beyond.stdout
     assert "ghstat sync --since 2026-06-01" in beyond.stderr
 
 

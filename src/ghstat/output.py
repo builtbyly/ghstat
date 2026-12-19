@@ -69,7 +69,8 @@ def render(
     width = shutil.get_terminal_size((160, 24)).columns
     cells = {column: [_cell(row.get(column)) for row in rows] for column in table_columns or columns}
     widths = {
-        column: 12 if column == flex else max([len(_header(column)), *map(len, values)])
+        # A flex column shrinks and a wrap column folds, so neither needs its full length.
+        column: 12 if column in (flex, wrap) else max([len(_header(column)), *map(len, values)])
         for column, values in cells.items()
     }
     shown = list(cells)
@@ -121,6 +122,9 @@ def render(
         highlight=False,
     )
     if title:
+        # A title too wide for the terminal breaks before its parenthesis, so the window stays on one line.
+        if len(title) > shutil.get_terminal_size((160, 24)).columns and " (" in title:
+            title = title.replace(" (", "\n(", 1)
         console.print(title, highlight=False, markup=False)
     for line in answer:
         # The verdict or subject before the colon is bold: it says the same as the words, so color is not needed.

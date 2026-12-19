@@ -237,10 +237,14 @@ class Run:
 
     @property
     def window(self) -> str:
-        """The reported period for titles: "since 2026-08-09" or "2026-08-09 to 2026-12-09"."""
+        """The reported period for titles: "since 2026-08-09" or "2026-08-09 to 2026-12-09".
+
+        A --since before the synced data names where the data starts, since nothing earlier is counted.
+        """
+        start = max(self.since_date, self.covered_date or self.since_date)
         if self.until_date is None:
-            return f"since {self.since_date}"
-        return f"{self.since_date} to {self.until_date}"
+            return f"since {start}"
+        return f"{start} to {self.until_date}"
 
     @property
     def end(self) -> datetime:
@@ -329,7 +333,14 @@ def sync(
         ),
     ] = None,
 ) -> None:
-    """Fetch or update the pull requests of a scope."""
+    """Fetch or update the pull requests of a scope.
+
+    \b
+    Examples
+      ghstat sync
+      ghstat sync --scope repo
+      ghstat sync --since 6m        refetch further back
+    """
     paths: Paths = ctx.obj
     with _user_errors():
         config = load_config(paths.config)
@@ -370,7 +381,7 @@ def _report_since(since: str | None, coverage: dict[str, datetime | None], today
     since_date = parse_since(since, today)
     if covered and since_date < covered:
         warn(
-            f"synced data starts {covered}, so nothing before it is counted; "
+            f"--since {since_date} is before the synced data, which starts {covered}; "
             f"run `ghstat sync --since {since}` to fetch the rest"
         )
     return since_date
@@ -632,8 +643,8 @@ def forecast(
     """When will the PRs still to merge be done? Forecast from your weekly merge history.
 
     \b
-    PRS_LEFT is how many pull requests are still to merge. Give one
-    or more numbers, a deadline with --by, or both.
+    PRS_LEFT is how many pull requests are still to merge.
+    Give one or more numbers, a deadline with --by, or both.
 
     \b
     Examples
@@ -1008,7 +1019,13 @@ def show_config(
     fmt: FormatOption = OutputFormat.TABLE,
     as_json: JsonOption = False,
 ) -> None:
-    """The resolved scopes, teams, areas, phases and working hours."""
+    """The resolved scopes, teams, areas, phases and working hours.
+
+    \b
+    Examples
+      ghstat config
+      ghstat --config ./config.toml config
+    """
     paths: Paths = ctx.obj
     with _user_errors():
         fmt = _output_format(fmt, as_json)
@@ -1033,7 +1050,13 @@ def help_command(
         Optional[str], typer.Argument(help="A command such as cycle-time, or a topic: phases, events, stats, forecast.")
     ] = None,
 ) -> None:
-    """Show help for ghstat, for one command, or explain a topic (phases, events, stats, forecast)."""
+    """Show help for ghstat, for one command, or explain a topic (phases, events, stats, forecast).
+
+    \b
+    Examples
+      ghstat help cycle-time
+      ghstat help phases
+    """
     root = ctx.parent
     assert root is not None
     if command is None:
